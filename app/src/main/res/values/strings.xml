@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mini Love</string>
+
+    <string name="status_sending">Sending</string>
+    <string name="status_sent">Sent</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_seen">Seen</string>
+    <string name="status_failed">Not sent. Tap to retry</string>
+
+    <string name="message_you">You</string>
+    <string name="message_deleted">Message deleted</string>
+    <string name="message_undecryptable">This message can\'t be opened on this phone</string>
+    <string name="message_restore">Restore access</string>
+    <string name="message_hint">Message</string>
+    <string name="message_send">Send</string>
+    <string name="message_attach">Add a photo or video</string>
+    <string name="thread_new">New</string>
+    <plurals name="thread_new_count">
+        <item quantity="one">%d new</item>
+        <item quantity="other">%d new</item>
+    </plurals>
+    <plurals name="thread_unread">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+
+    <string name="media_photo">Photo</string>
+    <string name="media_video">Video</string>
+    <string name="media_from">%1$s from %2$s</string>
+    <string name="media_cancel">Cancel upload</string>
+    <string name="media_retry">Tap to retry</string>
+    <string name="media_gone">No longer available</string>
+
+    <string name="nudge_ready">Thinking of you</string>
+    <string name="nudge_sent">Sent</string>
+    <plurals name="nudge_cooldown">
+        <item quantity="one">Sent. Again in %d min</item>
+        <item quantity="other">Sent. Again in %d min</item>
+    </plurals>
+    <string name="nudge_offline">You\'re offline</string>
+
+    <string name="offline_banner">You\'re offline. Messages will send when you\'re back.</string>
+    <string name="chat_empty">Nothing here yet. Say the first thing.</string>
+    <string name="memories_empty">Keep the good ones here. Long-press a photo in your chat, or add one.</string>
+    <string name="memories_add">Add a photo</string>
+    <string name="memories_title">Memories</string>
+    <plurals name="days_together">
+        <item quantity="one">day together</item>
+        <item quantity="other">days together</item>
+    </plurals>
+</resources>
