@@ -58,6 +58,7 @@ import app.minilove.android.core.ui.components.ThreadCard
 import app.minilove.android.core.ui.components.UndecryptableBubble
 import app.minilove.android.core.ui.theme.MiniLoveTheme
 import app.minilove.android.core.update.UpdateInfo
+import app.minilove.android.core.update.UpdateProblem
 import app.minilove.android.core.update.UpdateState
 import app.minilove.android.feature.update.UpdateCard
 
@@ -147,7 +148,8 @@ fun UpdateSamples() {
             UpdateState.NeedsPermission(info),
             UpdateState.Downloading(info, 0.4f),
             UpdateState.Installing(info),
-            UpdateState.Available(info, failed = true),
+            UpdateState.Available(info, UpdateProblem.FAILED),
+            UpdateState.Available(info, UpdateProblem.BLOCKED),
         ).forEach { UpdateCard(it, onUpdate = {}, onAllow = {}) }
     }
 }

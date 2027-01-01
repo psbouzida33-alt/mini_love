@@ -1,18 +1,7 @@
 rules_version = '2';
+// Not used on the free plan: small encrypted photos travel inside Firestore documents.
 service firebase.storage {
   match /b/{bucket}/o {
-    match /couples/{c}/media/{mediaId} {
-      function isActiveMember() {
-        let couple = firestore.get(/databases/(default)/documents/couples/$(c)).data;
-        return request.auth != null && couple.status == 'ACTIVE'
-          && request.auth.uid in couple.memberIds;
-      }
-      allow get: if isActiveMember();
-      // Replacing a file also counts as "create", so require that none exists yet.
-      allow create: if isActiveMember()
-        && resource == null
-        && request.resource.size < 60 * 1024 * 1024
-        && request.resource.contentType == 'application/octet-stream';
-    }
+    match /{file=**} { allow read, write: if false; }
   }
 }

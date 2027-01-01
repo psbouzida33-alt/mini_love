@@ -22,9 +22,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
+enum class UpdateProblem { FAILED, BLOCKED }
+
 sealed interface UpdateState {
     data object None : UpdateState
-    data class Available(val info: UpdateInfo, val failed: Boolean = false) : UpdateState
+    data class Available(val info: UpdateInfo, val problem: UpdateProblem? = null) : UpdateState
     data class NeedsPermission(val info: UpdateInfo) : UpdateState
     data class Downloading(val info: UpdateInfo, val progress: Float) : UpdateState
     data class Installing(val info: UpdateInfo) : UpdateState
@@ -78,14 +80,14 @@ class UpdateManager @Inject constructor(@param:ApplicationContext private val co
             _state.value = UpdateState.Available(info)
             throw e
         } catch (_: Exception) {
-            _state.value = UpdateState.Available(info, failed = true)
+            _state.value = UpdateState.Available(info, UpdateProblem.FAILED)
         }
     }
 
     fun canInstall() = context.packageManager.canRequestPackageInstalls()
 
-    internal fun onInstallStopped(failed: Boolean) {
-        (_state.value as? UpdateState.Installing)?.let { _state.value = UpdateState.Available(it.info, failed) }
+    internal fun onInstallStopped(problem: UpdateProblem?) {
+        (_state.value as? UpdateState.Installing)?.let { _state.value = UpdateState.Available(it.info, problem) }
     }
 
     private suspend fun download(info: UpdateInfo): File = withContext(Dispatchers.IO) {

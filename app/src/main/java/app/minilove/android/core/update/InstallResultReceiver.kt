@@ -14,18 +14,27 @@ class InstallResultReceiver : BroadcastReceiver() {
     @Inject lateinit var updates: UpdateManager
 
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val question = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                 if (question == null) {
-                    updates.onInstallStopped(failed = true)
+                    updates.onInstallStopped(UpdateProblem.FAILED)
                 } else {
                     context.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit // Android restarts the app with the new version.
-            PackageInstaller.STATUS_FAILURE_ABORTED -> updates.onInstallStopped(failed = false)
-            else -> updates.onInstallStopped(failed = true)
+            else -> updates.onInstallStopped(
+                installProblem(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)),
+            )
         }
     }
+}
+
+/** Android reports a refusal by Play Protect with the same status as the person tapping Cancel. Only the text differs. */
+internal fun installProblem(status: Int, message: String?): UpdateProblem? = when {
+    status == PackageInstaller.STATUS_FAILURE_BLOCKED -> UpdateProblem.BLOCKED
+    message.orEmpty().contains("VERIFICATION", ignoreCase = true) -> UpdateProblem.BLOCKED
+    status == PackageInstaller.STATUS_FAILURE_ABORTED -> null
+    else -> UpdateProblem.FAILED
 }

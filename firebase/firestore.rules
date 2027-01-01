@@ -1,10 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
     function isActiveMember(c) {
       let couple = get(/databases/$(db)/documents/couples/$(c)).data;
-      return request.auth != null && couple.status == 'ACTIVE' && uid() in couple.memberIds;
+      return signedIn() && couple.status == 'ACTIVE' && uid() in couple.memberIds;
     }
     function changedOnly(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -17,30 +18,65 @@ service cloud.firestore {
       return request.resource.data.payload is bytes
         && request.resource.data.payload.size() <= maxBytes;
     }
+    function smallBytes(field) {
+      return request.resource.data[field] is bytes && request.resource.data[field].size() <= 4096;
+    }
 
+    // Each person's own pointer to their couple. Nobody else can see it.
     match /users/{user} {
-      allow read: if request.auth != null && uid() == user;
-      match /devices/current {
-        allow read, write: if request.auth != null && uid() == user;
-      }
+      allow get: if signedIn() && uid() == user;
+      allow create, update: if signedIn() && uid() == user
+        && request.resource.data.keys().hasOnly(['coupleId'])
+        && (request.resource.data.coupleId == null || request.resource.data.coupleId is string);
     }
 
-    match /invites/{id} {
-      allow get: if request.auth != null
-        && (uid() == resource.data.inviterId || uid() == resource.data.claimerId);
-    }
-
+    // Pairing: WAITING -> CLAIMED -> ACTIVE -> ENDED. The ID is random, so only the invite reveals it.
     match /couples/{c} {
-      allow get: if request.auth != null && uid() in resource.data.memberIds;
+      function unexpired() { return resource.data.expiresAt > request.time; }
+      allow get: if signedIn() && (resource == null || uid() in resource.data.memberIds
+        || uid() == resource.data.claimerId
+        || (resource.data.status == 'WAITING' && unexpired()));
+      allow create: if signedIn() && c.size() >= 20
+        && request.resource.data.keys().hasOnly(['inviterId', 'claimerId', 'memberIds', 'status',
+             'claim', 'grant', 'createdAt', 'expiresAt'])
+        && request.resource.data.inviterId == uid()
+        && request.resource.data.memberIds == [uid()]
+        && request.resource.data.status == 'WAITING'
+        && request.resource.data.claimerId == null
+        && request.resource.data.claim == null
+        && request.resource.data.grant == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm');
+      // The partner answers the invite, once.
+      allow update: if signedIn() && uid() != resource.data.inviterId
+        && resource.data.status == 'WAITING' && unexpired()
+        && changedOnly(['status', 'claimerId', 'claim'])
+        && request.resource.data.status == 'CLAIMED'
+        && request.resource.data.claimerId == uid()
+        && smallBytes('claim');
+      // Only the inviter can let that one person in.
+      allow update: if signedIn() && uid() == resource.data.inviterId
+        && resource.data.status == 'CLAIMED' && unexpired()
+        && changedOnly(['status', 'memberIds', 'grant'])
+        && request.resource.data.status == 'ACTIVE'
+        && request.resource.data.memberIds == [resource.data.inviterId, resource.data.claimerId]
+        && smallBytes('grant');
+      // Either person can end it, for good.
+      allow update: if signedIn() && uid() in resource.data.memberIds
+        && resource.data.status == 'ACTIVE'
+        && changedOnly(['status']) && request.resource.data.status == 'ENDED';
+      // The inviter can withdraw an invite or refuse a stranger.
+      allow delete: if signedIn() && uid() == resource.data.inviterId
+        && resource.data.status in ['WAITING', 'CLAIMED'];
 
       match /messages/{m} {
         allow read: if isActiveMember(c);
         allow create: if isActiveMember(c)
-          && request.resource.data.keys().hasOnly(['senderId', 'payload', 'mediaId',
+          && request.resource.data.keys().hasOnly(['senderId', 'payload',
                'createdAt', 'deliveredAt', 'seenAt', 'deletedAt', 'updatedAt'])
           && request.resource.data.senderId == uid()
-          && validPayload(65536)
-          && (request.resource.data.mediaId == null || request.resource.data.mediaId is string)
+          && validPayload(921600)
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time
           && request.resource.data.deliveredAt == null
@@ -66,10 +102,9 @@ service cloud.firestore {
       match /memories/{m} {
         allow read, delete: if isActiveMember(c);
         allow create: if isActiveMember(c)
-          && request.resource.data.keys().hasOnly(['addedBy', 'mediaId', 'payload', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['addedBy', 'payload', 'createdAt'])
           && request.resource.data.addedBy == uid()
-          && request.resource.data.mediaId is string
-          && validPayload(65536)
+          && validPayload(921600)
           && request.resource.data.createdAt == request.time;
       }
 
@@ -77,7 +112,7 @@ service cloud.firestore {
         allow read: if isActiveMember(c);
         allow create, update: if isActiveMember(c) && uid() == user
           && request.resource.data.keys().hasOnly(['payload', 'updatedAt'])
-          && validPayload(65536)
+          && validPayload(131072)
           && request.resource.data.updatedAt == request.time;
       }
 
@@ -89,8 +124,13 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
       }
 
+      // The five-minute pause between nudges is enforced here.
       match /nudges/{user} {
         allow read: if isActiveMember(c);
+        allow create, update: if isActiveMember(c) && uid() == user
+          && request.resource.data.keys().hasOnly(['lastSentAt'])
+          && request.resource.data.lastSentAt == request.time
+          && (resource == null || resource.data.lastSentAt < request.time - duration.value(5, 'm'));
       }
     }
   }

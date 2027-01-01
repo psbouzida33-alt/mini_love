@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Draws the whole component gallery in the four conditions DESIGN asks for. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w411dp-h4600dp-xhdpi")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w411dp-h4900dp-xhdpi")
 class GalleryScreenshotTest {
     private fun capture(
         name: String,
@@ -44,6 +44,6 @@ class GalleryScreenshotTest {
     @Test fun rightToLeft() = capture("rtl", direction = LayoutDirection.Rtl)
 
     @Test
-    @Config(qualifiers = "w411dp-h6400dp-xhdpi")
+    @Config(qualifiers = "w411dp-h7000dp-xhdpi")
     fun largeText() = capture("large_text", fontScale = 2f)
 }

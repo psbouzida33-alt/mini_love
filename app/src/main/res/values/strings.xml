@@ -107,6 +107,7 @@
     <string name="update_start">Update</string>
     <string name="update_retry">Try again</string>
     <string name="update_failed">The update didn\'t work. Your app and messages are unchanged.</string>
+    <string name="update_blocked">Google Play Protect stopped this update. Your app and messages are unchanged. You can try again.</string>
     <string name="update_permission">Android needs your permission before Mini Love can install updates.</string>
     <string name="update_allow">Open settings</string>
     <string name="update_downloading">Downloading: %1$d%%</string>

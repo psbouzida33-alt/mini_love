@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.minilove.android.R
 import app.minilove.android.core.ui.components.PrimaryButton
+import app.minilove.android.core.update.UpdateProblem
 import app.minilove.android.core.update.UpdateState
 
 @Composable
@@ -64,13 +65,14 @@ fun UpdateCard(state: UpdateState, onUpdate: () -> Unit, onAllow: () -> Unit, mo
             Text(stringResource(R.string.update_title, info.versionName), style = MaterialTheme.typography.titleLarge)
             when (state) {
                 is UpdateState.Available -> {
-                    if (state.failed) {
-                        Text(stringResource(R.string.update_failed), style = MaterialTheme.typography.bodyLarge)
-                    } else if (info.notes.isNotBlank()) {
-                        Text(info.notes, style = MaterialTheme.typography.bodyLarge)
+                    val message = when (state.problem) {
+                        UpdateProblem.FAILED -> stringResource(R.string.update_failed)
+                        UpdateProblem.BLOCKED -> stringResource(R.string.update_blocked)
+                        null -> info.notes
                     }
+                    if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodyLarge)
                     PrimaryButton(
-                        stringResource(if (state.failed) R.string.update_retry else R.string.update_start),
+                        stringResource(if (state.problem != null) R.string.update_retry else R.string.update_start),
                         onUpdate,
                     )
                 }
