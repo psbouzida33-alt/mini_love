@@ -13,10 +13,11 @@ Run these in PowerShell from this folder. `dev.ps1` keeps Gradle's large files o
 | `.\dev.ps1 recordRoborazziDebug` | Redraws the images in `app/src/test/screenshots` |
 | `.\dev.ps1 verifyRoborazziDebug` | Fails if a screen no longer matches its image |
 | `.\dev.ps1 lintDebug` | Android lint |
+| `.\firebase.ps1 test` | Security rules tests in the local emulator |
 
 ## Status
 
-Step 1 of the build plan: theme and components. The app opens on a temporary component gallery.
+Step 1 (theme and components) is done. Step 2 (Firebase) is in progress: the security rules are written and tested. The app opens on a temporary component gallery.
 
 ## Third-party assets
 

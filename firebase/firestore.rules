@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function uid() { return request.auth.uid; }
+    function isActiveMember(c) {
+      let couple = get(/databases/$(db)/documents/couples/$(c)).data;
+      return request.auth != null && couple.status == 'ACTIVE' && uid() in couple.memberIds;
+    }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function unsetOrNow(field) {
+      return request.resource.data[field] == resource.data[field]
+        || (resource.data[field] == null && request.resource.data[field] == request.time);
+    }
+    function validPayload(maxBytes) {
+      return request.resource.data.payload is bytes
+        && request.resource.data.payload.size() <= maxBytes;
+    }
+
+    match /users/{user} {
+      allow read: if request.auth != null && uid() == user;
+      match /devices/current {
+        allow read, write: if request.auth != null && uid() == user;
+      }
+    }
+
+    match /invites/{id} {
+      allow get: if request.auth != null
+        && (uid() == resource.data.inviterId || uid() == resource.data.claimerId);
+    }
+
+    match /couples/{c} {
+      allow get: if request.auth != null && uid() in resource.data.memberIds;
+
+      match /messages/{m} {
+        allow read: if isActiveMember(c);
+        allow create: if isActiveMember(c)
+          && request.resource.data.keys().hasOnly(['senderId', 'payload', 'mediaId',
+               'createdAt', 'deliveredAt', 'seenAt', 'deletedAt', 'updatedAt'])
+          && request.resource.data.senderId == uid()
+          && validPayload(65536)
+          && (request.resource.data.mediaId == null || request.resource.data.mediaId is string)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.deliveredAt == null
+          && request.resource.data.seenAt == null
+          && request.resource.data.deletedAt == null;
+        // The receiver reports delivered and seen. Each can be set once.
+        allow update: if isActiveMember(c)
+          && uid() != resource.data.senderId
+          && changedOnly(['deliveredAt', 'seenAt', 'updatedAt'])
+          && unsetOrNow('deliveredAt') && unsetOrNow('seenAt')
+          && (request.resource.data.seenAt == null || request.resource.data.deliveredAt != null)
+          && request.resource.data.updatedAt == request.time;
+        // The sender deletes for both.
+        allow update: if isActiveMember(c)
+          && uid() == resource.data.senderId
+          && changedOnly(['payload', 'deletedAt', 'updatedAt'])
+          && resource.data.deletedAt == null
+          && request.resource.data.payload == null
+          && request.resource.data.deletedAt == request.time
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      match /memories/{m} {
+        allow read, delete: if isActiveMember(c);
+        allow create: if isActiveMember(c)
+          && request.resource.data.keys().hasOnly(['addedBy', 'mediaId', 'payload', 'createdAt'])
+          && request.resource.data.addedBy == uid()
+          && request.resource.data.mediaId is string
+          && validPayload(65536)
+          && request.resource.data.createdAt == request.time;
+      }
+
+      match /profiles/{user} {
+        allow read: if isActiveMember(c);
+        allow create, update: if isActiveMember(c) && uid() == user
+          && request.resource.data.keys().hasOnly(['payload', 'updatedAt'])
+          && validPayload(65536)
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      match /shared/settings {
+        allow read: if isActiveMember(c);
+        allow create, update: if isActiveMember(c)
+          && request.resource.data.keys().hasOnly(['payload', 'updatedAt'])
+          && validPayload(8192)
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      match /nudges/{user} {
+        allow read: if isActiveMember(c);
+      }
+    }
+  }
+}
