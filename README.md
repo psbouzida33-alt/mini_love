@@ -18,7 +18,7 @@ Run these in PowerShell from this folder. `dev.ps1` keeps Gradle's large files o
 
 ## Status
 
-Step 1 (theme and components) is done. Step 2 (Firebase) is in progress: the security rules are written and tested. The app opens on a temporary component gallery.
+Step 1 (theme and components) is done. Step 2 (Firebase) is in progress: the security rules are written and tested. The app is a test version: every screen works, but messages stay on the phone and nothing is encrypted yet.
 
 ## Third-party assets
 

@@ -141,11 +141,13 @@ fun ThreadCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    time,
+                if (time.isNotEmpty()) {
+                    Text(
+                        time,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                    )
+                }
             }
             if (unread > 0) UnreadBadge(unread)
         }

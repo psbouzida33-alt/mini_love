@@ -50,6 +50,59 @@
         <item quantity="other">days together</item>
     </plurals>
 
+    <string name="test_version">Test version. Messages stay on this phone.</string>
+    <string name="test_reply">Get a reply</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="off">Off</string>
+    <string name="turn_off">Turn off</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+
+    <string name="welcome_title">Just the two of you</string>
+    <string name="welcome_body">A private chat for one couple.</string>
+    <string name="welcome_start">Start</string>
+    <string name="your_name">Your name</string>
+    <string name="partner_name">Partner\'s name</string>
+
+    <string name="chat_start">Say hello</string>
+    <string name="mood_set">Set your mood</string>
+    <string name="mood_title">How are you feeling?</string>
+    <string name="mood_text">A few words (optional)</string>
+    <string name="mood_clear">Clear</string>
+
+    <string name="action_copy">Copy</string>
+    <string name="action_save_memory">Save to memories</string>
+    <string name="action_details">Details</string>
+    <string name="action_delete">Delete for both</string>
+    <string name="details_sent">Sent at %1$s</string>
+    <string name="details_delivered">Delivered at %1$s</string>
+    <string name="details_seen">Seen at %1$s</string>
+    <string name="media_unreadable">A file couldn\'t be added. Try another photo or video.</string>
+    <string name="video_play">Play</string>
+    <string name="video_pause">Pause</string>
+    <string name="memories_remove">Remove</string>
+    <string name="memories_remove_title">Remove this memory?</string>
+    <string name="memories_remove_body">It disappears for both of you. The chat message stays.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_you">You</string>
+    <string name="settings_us">Us</string>
+    <string name="settings_app">App</string>
+    <string name="settings_since">Together since</string>
+    <string name="settings_symbol">Seen symbol</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_version">Version</string>
+    <string name="symbol_heart">Heart</string>
+    <string name="symbol_star">Star</string>
+    <string name="symbol_moon">Moon</string>
+    <string name="symbol_sparkle">Sparkle</string>
+    <string name="theme_system">Same as phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
     <string name="update_title">Update available: %1$s</string>
     <string name="update_start">Update</string>
     <string name="update_retry">Try again</string>

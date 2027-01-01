@@ -63,14 +63,13 @@ import app.minilove.android.feature.update.UpdateCard
 
 /** Every component with sample data. Development only; the sample text is not translated. */
 @Composable
-fun GalleryScreen(top: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}) {
+fun GalleryScreen(bottom: @Composable () -> Unit = {}) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(
             Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 600.dp).padding(vertical = 16.dp)) {
-                top()
                 HomeSamples()
                 ChatSamples()
                 bottom()

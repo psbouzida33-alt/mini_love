@@ -1,28 +1,19 @@
-@file:OptIn(ExperimentalTextApi::class)
-
 package app.minilove.android.core.ui.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import app.minilove.android.R
 
-private fun figtree(weight: FontWeight) = Font(
-    resId = R.font.figtree,
-    weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
-)
-
+// One file per weight. Some phones ignore the weight setting of a single variable font.
 private val Figtree = FontFamily(
-    figtree(FontWeight.Normal),
-    figtree(FontWeight.Medium),
-    figtree(FontWeight.SemiBold),
+    Font(R.font.figtree_regular, FontWeight.Normal),
+    Font(R.font.figtree_medium, FontWeight.Medium),
+    Font(R.font.figtree_semibold, FontWeight.SemiBold),
 )
 
 private fun style(size: Int, line: Int, weight: FontWeight) = TextStyle(

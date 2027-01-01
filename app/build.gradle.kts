@@ -20,8 +20,8 @@ android {
         applicationId = "app.minilove.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.datastore.preferences)
 
     implementation(libs.coil.compose)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui.compose)
     implementation(libs.media3.transformer)

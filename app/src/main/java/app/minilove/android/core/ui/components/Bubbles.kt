@@ -2,7 +2,7 @@ package app.minilove.android.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -69,6 +69,7 @@ private fun MessageFrame(
     isMine: Boolean,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     meta: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -76,7 +77,18 @@ private fun MessageFrame(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null || onLongClick != null) {
+                    Modifier.combinedClickable(
+                        interactionSource = null,
+                        indication = null,
+                        onLongClick = onLongClick,
+                        onClick = onClick ?: {},
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .semantics(mergeDescendants = true) {},
     ) {
         val limit = min(maxWidth * 0.78f, 420.dp)
@@ -131,11 +143,14 @@ fun TextBubble(
     symbol: SeenSymbol = SeenSymbol.HEART,
     showSeenLabel: Boolean = false,
     onRetry: () -> Unit = {},
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     MessageFrame(
         isMine = isMine,
         modifier = modifier,
-        onClick = onRetry.takeIf { status == MessageStatus.FAILED },
+        onClick = if (status == MessageStatus.FAILED) onRetry else onClick,
+        onLongClick = onLongClick,
         meta = time?.let { { MessageMeta(it, status.takeIf { isMine }, symbol, showSeenLabel) } },
     ) {
         if (isShortEmoji(text)) {
@@ -225,6 +240,7 @@ fun MediaBubble(
     showSeenLabel: Boolean = false,
     onClick: () -> Unit = {},
     onCancel: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
     thumbnail: @Composable (Modifier) -> Unit,
 ) {
     val ratio = aspectRatio.coerceIn(3f / 4f, 16f / 9f)
@@ -233,6 +249,7 @@ fun MediaBubble(
     MessageFrame(
         isMine = isMine,
         modifier = modifier,
+        onLongClick = onLongClick,
         meta = time?.let { { MessageMeta(it, status.takeIf { isMine }, symbol, showSeenLabel) } },
     ) {
         Surface(
@@ -247,10 +264,11 @@ fun MediaBubble(
                         .aspectRatio(ratio)
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .clickable(
+                        .combinedClickable(
                             enabled = state != MediaTileState.Gone && state !is MediaTileState.Uploading,
                             onClickLabel = description,
                             role = Role.Button,
+                            onLongClick = onLongClick,
                             onClick = onClick,
                         ),
                     contentAlignment = Alignment.Center,
