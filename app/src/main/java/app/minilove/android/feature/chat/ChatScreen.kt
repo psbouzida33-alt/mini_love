@@ -41,7 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -54,22 +53,23 @@ import app.minilove.android.R
 import app.minilove.android.core.model.CoupleState
 import app.minilove.android.core.model.MediaType
 import app.minilove.android.core.model.Message
+import app.minilove.android.core.model.MessageStatus
 import app.minilove.android.core.ui.components.Composer
+import app.minilove.android.core.ui.components.ConnectionBanner
 import app.minilove.android.core.ui.components.DaySeparator
 import app.minilove.android.core.ui.components.DeletedBubble
 import app.minilove.android.core.ui.components.EmptyState
+import app.minilove.android.core.ui.components.LovePhoto
 import app.minilove.android.core.ui.components.LoveScreen
 import app.minilove.android.core.ui.components.MediaBubble
 import app.minilove.android.core.ui.components.MediaTileState
 import app.minilove.android.core.ui.components.NewDivider
 import app.minilove.android.core.ui.components.NewMessagesPill
-import app.minilove.android.core.ui.components.TestVersionBanner
+import app.minilove.android.core.ui.components.PhotoLoader
 import app.minilove.android.core.ui.components.TextBubble
+import app.minilove.android.core.ui.components.UndecryptableBubble
 import app.minilove.android.core.ui.dayLabel
-import app.minilove.android.core.ui.formatDuration
 import app.minilove.android.core.ui.formatTime
-import coil3.compose.AsyncImage
-import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,7 +77,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatScreen(
     state: CoupleState,
-    file: (String) -> File,
+    photo: PhotoLoader,
+    online: Boolean,
     onBack: () -> Unit,
     onSend: (String) -> Unit,
     onSendMedia: (List<Uri>) -> Unit,
@@ -85,7 +86,8 @@ fun ChatScreen(
     onDelete: (String) -> Unit,
     onSaveToMemories: (String) -> Unit,
     onOpenMedia: (String) -> Unit,
-    onTestReply: () -> Unit,
+    onRetry: (String) -> Unit,
+    onRestore: () -> Unit,
 ) {
     val draft = rememberTextFieldState()
     val list = rememberLazyListState()
@@ -133,7 +135,7 @@ fun ChatScreen(
                     onSend(draft.text.toString())
                     draft.clearText()
                 },
-                onAttach = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo)) },
+                onAttach = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                     .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -141,7 +143,7 @@ fun ChatScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TestVersionBanner(actionLabel = stringResource(R.string.test_reply), onAction = onTestReply)
+            if (!online) ConnectionBanner()
             Box(Modifier.weight(1f).fillMaxSize()) {
                 if (rows.isEmpty()) {
                     EmptyState(stringResource(R.string.chat_empty), Modifier.align(Alignment.Center))
@@ -160,7 +162,9 @@ fun ChatScreen(
                                 row = row,
                                 state = state,
                                 expanded = expandedId == row.message.id,
-                                file = file,
+                                photo = photo,
+                                onRetry = { onRetry(row.message.id) },
+                                onRestore = onRestore,
                                 onToggle = { expandedId = row.message.id.takeIf { it != expandedId } },
                                 onSelect = { selectedId = row.message.id },
                                 onOpenMedia = onOpenMedia,
@@ -196,7 +200,9 @@ private fun MessageRow(
     row: ThreadItem.Bubble,
     state: CoupleState,
     expanded: Boolean,
-    file: (String) -> File,
+    photo: PhotoLoader,
+    onRetry: () -> Unit,
+    onRestore: () -> Unit,
     onToggle: () -> Unit,
     onSelect: () -> Unit,
     onOpenMedia: (String) -> Unit,
@@ -210,28 +216,27 @@ private fun MessageRow(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         onSelect()
     }
-    val media = message.media
+    val picture = message.photo
     when {
         message.deleted -> DeletedBubble(message.isMine, spaced)
-        media != null -> {
-            val kind = stringResource(if (media.type == MediaType.PHOTO) R.string.media_photo else R.string.media_video)
+        message.unreadable -> UndecryptableBubble(message.isMine, onRestore, spaced)
+        picture != null -> {
             val sender = if (message.isMine) stringResource(R.string.message_you) else state.partnerName
-            val description = stringResource(R.string.media_from, kind, sender)
+            val description = stringResource(R.string.media_from, stringResource(R.string.media_photo), sender)
             MediaBubble(
-                type = media.type,
-                state = MediaTileState.Ready,
-                aspectRatio = media.aspectRatio,
+                type = MediaType.PHOTO,
+                state = if (message.status == MessageStatus.FAILED) MediaTileState.UploadFailed else MediaTileState.Ready,
+                aspectRatio = picture.aspectRatio,
                 isMine = message.isMine,
                 description = description,
                 modifier = spaced,
-                duration = media.durationMs?.let(::formatDuration),
                 time = time,
                 status = message.status,
                 symbol = state.seenSymbol,
                 showSeenLabel = row.showSeenLabel,
-                onClick = { onOpenMedia(media.file) },
+                onClick = { if (message.status == MessageStatus.FAILED) onRetry() else onOpenMedia(picture.file) },
                 onLongClick = select,
-            ) { AsyncImage(file(media.thumbnail), description, it, contentScale = ContentScale.Crop) }
+            ) { LovePhoto(picture, photo, description, it) }
         }
         else -> TextBubble(
             text = message.text,
@@ -242,6 +247,7 @@ private fun MessageRow(
             status = message.status,
             symbol = state.seenSymbol,
             showSeenLabel = row.showSeenLabel,
+            onRetry = onRetry,
             onClick = onToggle,
             onLongClick = select,
         )
@@ -275,7 +281,7 @@ private fun MessageActions(
             },
             contentPadding = PaddingValues(horizontal = 24.dp),
         )
-        if (message.media == null) {
+        if (message.photo == null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_copy), style = MaterialTheme.typography.labelLarge) },
                 onClick = {

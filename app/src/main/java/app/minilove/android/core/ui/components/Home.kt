@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,18 +33,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.minilove.android.R
 import app.minilove.android.core.model.MediaType
+import app.minilove.android.core.model.Photo
 import app.minilove.android.core.ui.theme.LoveTheme
 
 @Composable
-fun CoupleAvatars(myName: String, partnerName: String, modifier: Modifier = Modifier) {
+fun CoupleAvatars(
+    myName: String,
+    partnerName: String,
+    modifier: Modifier = Modifier,
+    myPicture: Photo? = null,
+    partnerPicture: Photo? = null,
+    load: PhotoLoader = { null },
+) {
     Row(modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
-        Avatar(myName, mine = true)
-        Avatar(partnerName, mine = false)
+        Avatar(myName, mine = true, myPicture, load)
+        Avatar(partnerName, mine = false, partnerPicture, load)
     }
 }
 
 @Composable
-private fun Avatar(name: String, mine: Boolean) {
+private fun Avatar(name: String, mine: Boolean, picture: Photo?, load: PhotoLoader) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -57,6 +67,7 @@ private fun Avatar(name: String, mine: Boolean) {
             style = MaterialTheme.typography.headlineMedium,
             color = if (mine) colors.onPrimaryContainer else colors.onPrimary,
         )
+        if (picture != null) LovePhoto(picture, load, null, Modifier.fillMaxSize().padding(2.dp).clip(CircleShape))
     }
 }
 

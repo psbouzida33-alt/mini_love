@@ -1,5 +1,9 @@
 package app.minilove.android.feature.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,12 +52,22 @@ import app.minilove.android.core.ui.components.LineField
 import app.minilove.android.core.ui.components.LoveScreen
 import app.minilove.android.core.ui.components.icon
 import app.minilove.android.core.ui.formatDate
-import app.minilove.android.feature.welcome.MAX_NAME
+import app.minilove.android.feature.pairing.MAX_NAME
 import java.time.LocalDate
 
 private const val DAY_MS = 86_400_000L
 
-private enum class Editor { MY_NAME, PARTNER_NAME, DATE, SYMBOL, THEME }
+class SettingsActions(
+    val onName: (String) -> Unit = {},
+    val onPicture: (Uri?) -> Unit = {},
+    val onStartDay: (Long?) -> Unit = {},
+    val onSymbol: (SeenSymbol) -> Unit = {},
+    val onTheme: (ThemeChoice) -> Unit = {},
+    val onShowPet: (Boolean) -> Unit = {},
+    val onEndPairing: () -> Unit = {},
+)
+
+private enum class Editor { NAME, PICTURE, DATE, SYMBOL, THEME, END }
 
 private val SeenSymbol.label: Int
     get() = when (this) {
@@ -71,7 +85,8 @@ private val ThemeChoice.label: Int
     }
 
 @Composable
-fun SettingsScreen(state: CoupleState, onChange: ((CoupleState) -> CoupleState) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(state: CoupleState, actions: SettingsActions, onBack: () -> Unit) {
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) actions.onPicture(it) }
     var editor by rememberSaveable { mutableStateOf<Editor?>(null) }
     LoveScreen(stringResource(R.string.settings_title), onBack = onBack) { padding ->
         Box(
@@ -80,9 +95,12 @@ fun SettingsScreen(state: CoupleState, onChange: ((CoupleState) -> CoupleState) 
         ) {
             Column(Modifier.widthIn(max = 600.dp).padding(bottom = 24.dp)) {
                 Section(R.string.settings_you)
-                SettingRow(R.string.your_name, state.myName) { editor = Editor.MY_NAME }
+                SettingRow(R.string.your_name, state.myName) { editor = Editor.NAME }
+                SettingRow(R.string.settings_picture, stringResource(if (state.myPicture == null) R.string.off else R.string.on)) {
+                    if (state.myPicture == null) picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) else editor = Editor.PICTURE
+                }
                 Section(R.string.settings_us)
-                SettingRow(R.string.partner_name, state.partnerName) { editor = Editor.PARTNER_NAME }
+                SettingRow(R.string.partner_name, state.partnerName)
                 SettingRow(
                     R.string.settings_since,
                     state.startEpochDay?.let { formatDate(LocalDate.ofEpochDay(it)) } ?: stringResource(R.string.off),
@@ -92,23 +110,25 @@ fun SettingsScreen(state: CoupleState, onChange: ((CoupleState) -> CoupleState) 
                 }
                 Section(R.string.settings_app)
                 SettingRow(R.string.settings_theme, stringResource(state.theme.label)) { editor = Editor.THEME }
+                SettingRow(R.string.pet_name, stringResource(if (state.showPet) R.string.on else R.string.off)) { actions.onShowPet(!state.showPet) }
                 SettingRow(R.string.settings_version, BuildConfig.VERSION_NAME)
+                TextButton({ editor = Editor.END }, Modifier.padding(horizontal = 8.dp, vertical = 16.dp)) {
+                    Text(stringResource(R.string.end_pairing), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
     val close = { editor = null }
     when (editor) {
         null -> Unit
-        Editor.MY_NAME -> NameDialog(R.string.your_name, state.myName, close) { name -> onChange { it.copy(myName = name) } }
-        Editor.PARTNER_NAME ->
-            NameDialog(R.string.partner_name, state.partnerName, close) { name -> onChange { it.copy(partnerName = name) } }
-        Editor.DATE -> StartDateDialog(state.startEpochDay, close) { day -> onChange { it.copy(startEpochDay = day) } }
+        Editor.NAME -> NameDialog(R.string.your_name, state.myName, close, actions.onName)
+        Editor.PICTURE -> ConfirmDialog(R.string.settings_picture, R.string.picture_body, R.string.memories_remove, close) { actions.onPicture(null) }
+        Editor.DATE -> StartDateDialog(state.startEpochDay, close, actions.onStartDay)
+        Editor.END -> ConfirmDialog(R.string.end_title, R.string.end_body, R.string.end_pairing, close, actions.onEndPairing)
         Editor.SYMBOL -> ChoiceDialog(
-            R.string.settings_symbol, SeenSymbol.entries, state.seenSymbol, { it.label }, close, { it.icon },
-        ) { choice -> onChange { it.copy(seenSymbol = choice) } }
-        Editor.THEME -> ChoiceDialog(R.string.settings_theme, ThemeChoice.entries, state.theme, { it.label }, close) { choice ->
-            onChange { it.copy(theme = choice) }
-        }
+            R.string.settings_symbol, SeenSymbol.entries, state.seenSymbol, { it.label }, close, { it.icon }, actions.onSymbol,
+        )
+        Editor.THEME -> ChoiceDialog(R.string.settings_theme, ThemeChoice.entries, state.theme, { it.label }, close, onSelect = actions.onTheme)
     }
 }
 
@@ -137,6 +157,23 @@ private fun SettingRow(label: Int, value: String, icon: Int? = null, onClick: ((
         if (icon != null) Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.tertiary)
         Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun ConfirmDialog(title: Int, body: Int, confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text(stringResource(title), style = MaterialTheme.typography.titleLarge) },
+        text = { Text(stringResource(body)) },
+        confirmButton = {
+            TextButton({
+                onConfirm()
+                onDismiss()
+            }) { Text(stringResource(confirm), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

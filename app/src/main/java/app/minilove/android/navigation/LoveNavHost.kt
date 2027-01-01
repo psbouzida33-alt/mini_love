@@ -1,90 +1,89 @@
 package app.minilove.android.navigation
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import app.minilove.android.R
 import app.minilove.android.core.model.CoupleState
-import app.minilove.android.feature.CoupleViewModel
+import app.minilove.android.core.ui.rememberOnline
+import app.minilove.android.feature.AppViewModel
 import app.minilove.android.feature.chat.ChatScreen
 import app.minilove.android.feature.home.HomeScreen
 import app.minilove.android.feature.memories.MemoriesScreen
+import app.minilove.android.feature.settings.SettingsActions
 import app.minilove.android.feature.settings.SettingsScreen
 import app.minilove.android.feature.update.UpdateCardRoute
-import app.minilove.android.feature.viewer.MediaViewerScreen
-import app.minilove.android.feature.welcome.WelcomeScreen
+import app.minilove.android.feature.viewer.PhotoViewerScreen
 
 @Composable
-fun LoveNavHost(state: CoupleState, viewModel: CoupleViewModel) {
-    val couple = viewModel.repository
-    if (state.myName.isEmpty()) {
-        WelcomeScreen { mine, partner -> couple.update { it.copy(myName = mine, partnerName = partner) } }
-        return
-    }
-    val mediaFailed by viewModel.mediaFailed.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val failure = stringResource(R.string.media_unreadable)
-    LaunchedEffect(mediaFailed) {
-        if (mediaFailed) {
-            Toast.makeText(context, failure, Toast.LENGTH_LONG).show()
-            viewModel.onMediaFailureShown()
-        }
-    }
+fun LoveNavHost(state: CoupleState, viewModel: AppViewModel) {
+    val couple = viewModel.couple
+    val online by rememberOnline()
     val nav = rememberNavController()
-    val openMedia = { file: String -> nav.navigate(ViewerRoute(file)) { launchSingleTop = true } }
+    val openPhoto = { file: String -> nav.navigate(ViewerRoute(file)) { launchSingleTop = true } }
     NavHost(nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeScreen(
                 state = state,
-                onNudge = couple::nudge,
-                onMood = { mood -> couple.update { it.copy(mood = mood) } },
+                onNudge = { viewModel.nudge() },
+                onMood = couple::setMood,
                 onOpenChat = dropUnlessResumed { nav.navigate(ChatRoute) },
                 onOpenMemories = dropUnlessResumed { nav.navigate(MemoriesRoute) },
                 onOpenSettings = dropUnlessResumed { nav.navigate(SettingsRoute) },
+                photo = viewModel::photo,
+                online = online,
                 updateCard = { UpdateCardRoute() },
             )
         }
         composable<ChatRoute> {
             ChatScreen(
                 state = state,
-                file = couple::file,
+                photo = viewModel::photo,
+                online = online,
                 onBack = dropUnlessResumed { nav.popBackStack() },
                 onSend = couple::sendText,
-                onSendMedia = viewModel::sendMedia,
+                onSendMedia = { viewModel.sendPhotos(it) },
                 onSeen = couple::markAllSeen,
                 onDelete = couple::deleteForBoth,
                 onSaveToMemories = couple::saveToMemories,
-                onOpenMedia = openMedia,
-                onTestReply = couple::receiveTestMessage,
+                onOpenMedia = openPhoto,
+                onRetry = couple::retry,
+                onRestore = dropUnlessResumed { nav.navigate(SettingsRoute) },
             )
         }
         composable<MemoriesRoute> {
             MemoriesScreen(
                 memories = state.memories,
-                file = couple::file,
+                photo = viewModel::photo,
                 onBack = dropUnlessResumed { nav.popBackStack() },
-                onAdd = viewModel::addMemories,
+                onAdd = { viewModel.addMemories(it) },
                 onRemove = couple::removeMemory,
-                onOpenMedia = openMedia,
+                onOpenMedia = openPhoto,
             )
         }
         composable<SettingsRoute> {
-            SettingsScreen(state, couple::update, onBack = dropUnlessResumed { nav.popBackStack() })
+            SettingsScreen(
+                state,
+                SettingsActions(
+                    onName = couple::setName,
+                    onPicture = { viewModel.setPicture(it) },
+                    onStartDay = couple::setStartDay,
+                    onSymbol = couple::setSeenSymbol,
+                    onTheme = couple::setTheme,
+                    onShowPet = couple::setShowPet,
+                    onEndPairing = { viewModel.endPairing() },
+                ),
+                onBack = dropUnlessResumed { nav.popBackStack() },
+            )
         }
         composable<ViewerRoute> { entry ->
-            val name = entry.toRoute<ViewerRoute>().file
-            couple.find(name)?.let { media ->
-                MediaViewerScreen(media, couple.file(name), onBack = dropUnlessResumed { nav.popBackStack() })
-            }
+            val file = entry.toRoute<ViewerRoute>().file
+            val photo = state.messages.firstNotNullOfOrNull { m -> m.photo?.takeIf { it.file == file } }
+                ?: state.memories.firstNotNullOfOrNull { m -> m.photo.takeIf { it.file == file } }
+            if (photo != null) PhotoViewerScreen(photo, viewModel::photo, onBack = dropUnlessResumed { nav.popBackStack() })
         }
     }
 }

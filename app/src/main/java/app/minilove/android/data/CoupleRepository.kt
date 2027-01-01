@@ -2,25 +2,36 @@ package app.minilove.android.data
 
 import android.net.Uri
 import app.minilove.android.core.model.CoupleState
-import app.minilove.android.core.model.LocalMedia
-import java.io.File
+import app.minilove.android.core.model.Mood
+import app.minilove.android.core.model.SeenSymbol
+import app.minilove.android.core.model.ThemeChoice
 import kotlinx.coroutines.flow.StateFlow
 
-/** What the screens need. Step 5 replaces the local test version with the encrypted one. */
+/** Everything a paired couple shares. Screens read [state]; every change reaches the partner by itself. */
 interface CoupleRepository {
-    /** Null until the saved state has loaded. */
+    /** Null until a couple exists and its saved state has loaded. */
     val state: StateFlow<CoupleState?>
 
-    fun update(change: (CoupleState) -> CoupleState)
+    /** True while the app is on screen. Messages travel only then. */
+    fun setActive(active: Boolean)
+
     fun sendText(text: String)
-    suspend fun sendMedia(uris: List<Uri>): Boolean
+    suspend fun sendPhotos(uris: List<Uri>): Boolean
+    fun retry(messageId: String)
     fun deleteForBoth(messageId: String)
     fun markAllSeen()
-    fun nudge()
+    suspend fun nudge(): Boolean
+
     fun saveToMemories(messageId: String)
     suspend fun addMemories(uris: List<Uri>): Boolean
     fun removeMemory(memoryId: String)
-    fun receiveTestMessage()
-    fun file(name: String): File
-    fun find(mediaFile: String): LocalMedia?
+    suspend fun photo(file: String): ByteArray?
+
+    fun setName(name: String)
+    suspend fun setPicture(uri: Uri?): Boolean
+    fun setMood(mood: Mood?)
+    fun setStartDay(epochDay: Long?)
+    fun setSeenSymbol(symbol: SeenSymbol)
+    fun setTheme(theme: ThemeChoice)
+    fun setShowPet(show: Boolean)
 }

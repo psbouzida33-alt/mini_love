@@ -50,8 +50,6 @@
         <item quantity="other">days together</item>
     </plurals>
 
-    <string name="test_version">Test version. Messages stay on this phone.</string>
-    <string name="test_reply">Get a reply</string>
     <string name="back">Back</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
@@ -63,7 +61,6 @@
 
     <string name="welcome_title">Just the two of you</string>
     <string name="welcome_body">A private chat for one couple.</string>
-    <string name="welcome_start">Start</string>
     <string name="your_name">Your name</string>
     <string name="partner_name">Partner\'s name</string>
 
@@ -81,8 +78,6 @@
     <string name="details_delivered">Delivered at %1$s</string>
     <string name="details_seen">Seen at %1$s</string>
     <string name="media_unreadable">A file couldn\'t be added. Try another photo or video.</string>
-    <string name="video_play">Play</string>
-    <string name="video_pause">Pause</string>
     <string name="memories_remove">Remove</string>
     <string name="memories_remove_title">Remove this memory?</string>
     <string name="memories_remove_body">It disappears for both of you. The chat message stays.</string>
@@ -112,4 +107,55 @@
     <string name="update_allow">Open settings</string>
     <string name="update_downloading">Downloading: %1$d%%</string>
     <string name="update_installing">Ready. Confirm on the next screen.</string>
+
+    <string name="next">Next</string>
+    <string name="on">On</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_in_privacy">Your partner sees your name, never your email.</string>
+    <string name="sign_in_failed">Signing in didn\'t work. Try again.</string>
+    <string name="sign_in_no_account">Add a Google account to this phone first, in Android\'s settings.</string>
+    <string name="name_title">What does your partner call you?</string>
+    <string name="name_body">You can change this later.</string>
+    <string name="pair_title">Connect with your partner</string>
+    <string name="pair_body">One of you makes the invite. The other scans or pastes it.</string>
+    <string name="pair_invite">Invite my partner</string>
+    <string name="pair_scan">Scan their code</string>
+    <string name="pair_paste">Paste their invite</string>
+    <string name="pair_confirm_title">Pair with %1$s?</string>
+    <string name="pair_confirm_body">Only one person can ever be paired with you here. If you didn\'t expect this name, refuse.</string>
+    <string name="pair_confirm_yes">Yes, pair us</string>
+    <string name="pair_confirm_no">That\'s not my partner</string>
+    <string name="pair_waiting_title">Almost there</string>
+    <string name="pair_waiting_body">Ask your partner to tap \"Yes, pair us\" on their phone.</string>
+    <string name="pair_key_title">You are already paired</string>
+    <string name="pair_key_body">The key to your chat was on your earlier installation, so this phone can\'t open it. End that pairing, then pair again. The earlier messages can\'t be recovered here.</string>
+    <string name="pair_key_end">End the earlier pairing</string>
+    <string name="pair_ended_title">This pairing has ended</string>
+    <string name="pair_ended_body">You or your partner ended it. Starting again removes the chat from this phone.</string>
+    <string name="pair_ended_again">Delete and start again</string>
+    <string name="invite_title">Show this to your partner</string>
+    <string name="invite_body">They open Mini Love, sign in and tap \"Scan their code\".</string>
+    <string name="invite_qr">Invite code</string>
+    <string name="invite_expires">Expires in %1$s</string>
+    <string name="invite_share">Share invite instead</string>
+    <string name="invite_warning">Anyone with this invite can ask to join. Send it only to your partner.</string>
+    <string name="invite_message">Join me on Mini Love. Copy this whole message, open the app and tap \"Paste their invite\".\n\n%1$s</string>
+    <string name="problem_offline">That didn\'t work. Check your connection and try again.</string>
+    <string name="problem_not_invite">That isn\'t a Mini Love invite. Copy the whole message and try again.</string>
+    <string name="problem_own_invite">This is your own invite. Your partner has to use it on their phone.</string>
+    <string name="problem_invite_gone">This invite has expired or was already used. Make a new one.</string>
+    <string name="problem_refused">Your partner didn\'t accept, or the invite expired. Try again with a new one.</string>
+    <string name="problem_unsafe">The invite couldn\'t be verified, so nothing was shared. Make a new one.</string>
+    <string name="nudge_received">%1$s is thinking of you</string>
+    <string name="nudge_failed">That didn\'t reach your partner. Try again in a moment.</string>
+    <string name="mood_mine">You: %1$s</string>
+    <string name="settings_picture">Your picture</string>
+    <string name="picture_body">Remove your picture? Your partner won\'t see it any more.</string>
+    <string name="end_pairing">End pairing</string>
+    <string name="end_title">End this pairing?</string>
+    <string name="end_body">It ends at once for both of you and can\'t be undone. The chat and memories are deleted from this phone. Your partner keeps what is already on theirs until they delete it.</string>
+
+    <string name="pet_name" translatable="false">Mini Hachim</string>
+    <string name="pet_tap">See what he does next</string>
+    <string name="pet_nudge" translatable="false">%1$s ykhammem fik ❤️</string>
 </resources>

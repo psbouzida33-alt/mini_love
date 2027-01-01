@@ -4,16 +4,9 @@ import kotlinx.serialization.Serializable
 
 enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 
-/** A photo or video in the app's own storage. File names are relative to the media folder. */
+/** A photo in this phone's encrypted storage. */
 @Serializable
-data class LocalMedia(
-    val file: String,
-    val thumbnail: String,
-    val type: MediaType,
-    val width: Int,
-    val height: Int,
-    val durationMs: Long? = null,
-) {
+data class Photo(val file: String, val width: Int, val height: Int) {
     val aspectRatio: Float get() = if (width > 0 && height > 0) width.toFloat() / height else 1f
 }
 
@@ -23,15 +16,19 @@ data class Message(
     val isMine: Boolean,
     val sentAt: Long,
     val text: String = "",
-    val media: LocalMedia? = null,
+    val photo: Photo? = null,
     val status: MessageStatus = MessageStatus.SENDING,
     val deliveredAt: Long? = null,
     val seenAt: Long? = null,
     val deleted: Boolean = false,
+    /** Arrived, but this phone's key cannot open it. */
+    val unreadable: Boolean = false,
+    /** The server already knows what this phone did last: seen it, or deleted it. */
+    val reported: Boolean = true,
 )
 
 @Serializable
-data class Memory(val id: String, val addedAt: Long, val media: LocalMedia, val caption: String = "")
+data class Memory(val id: String, val addedAt: Long, val photo: Photo, val uploaded: Boolean = true)
 
 @Serializable
 data class Mood(val emoji: String, val text: String, val setAt: Long)
@@ -42,11 +39,16 @@ data class CoupleState(
     val partnerName: String = "",
     val startEpochDay: Long? = null,
     val mood: Mood? = null,
+    val partnerMood: Mood? = null,
+    val myPicture: Photo? = null,
+    val partnerPicture: Photo? = null,
     val seenSymbol: SeenSymbol = SeenSymbol.HEART,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val showPet: Boolean = true,
     val lastNudgeAt: Long? = null,
+    val partnerNudgeAt: Long? = null,
     val messages: List<Message> = emptyList(),
     val memories: List<Memory> = emptyList(),
 ) {
-    val unread: Int get() = messages.count { !it.isMine && !it.deleted && it.seenAt == null }
+    val unread: Int get() = messages.count { !it.isMine && !it.deleted && !it.unreadable && it.seenAt == null }
 }

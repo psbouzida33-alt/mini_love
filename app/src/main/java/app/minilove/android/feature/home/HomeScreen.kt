@@ -1,6 +1,5 @@
 package app.minilove.android.feature.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +22,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.minilove.android.R
 import app.minilove.android.core.model.CoupleState
+import app.minilove.android.core.model.MediaType
 import app.minilove.android.core.model.Mood
+import app.minilove.android.core.ui.components.ConnectionBanner
 import app.minilove.android.core.ui.components.CoupleAvatars
 import app.minilove.android.core.ui.components.DayCounter
 import app.minilove.android.core.ui.components.LoveScreen
@@ -37,15 +37,17 @@ import app.minilove.android.core.ui.components.MemoriesRow
 import app.minilove.android.core.ui.components.MoodChip
 import app.minilove.android.core.ui.components.NudgeButton
 import app.minilove.android.core.ui.components.NudgeUiState
-import app.minilove.android.core.ui.components.TestVersionBanner
+import app.minilove.android.core.ui.components.PhotoLoader
 import app.minilove.android.core.ui.components.ThreadCard
 import app.minilove.android.core.ui.formatTime
+import app.minilove.android.feature.pet.MiniHachim
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
 private const val COOLDOWN_MS = 5 * 60_000L
 private const val MOOD_LIFE_MS = 24 * 60 * 60_000L
+private const val NUDGE_SHOWN_MS = 60 * 60_000L
 
 internal fun nudgeState(lastNudgeAt: Long?, now: Long): NudgeUiState {
     val passed = now - (lastNudgeAt ?: return NudgeUiState.Ready)
@@ -66,6 +68,8 @@ fun HomeScreen(
     onOpenChat: () -> Unit,
     onOpenMemories: () -> Unit,
     onOpenSettings: () -> Unit,
+    photo: PhotoLoader = { null },
+    online: Boolean = true,
     updateCard: @Composable () -> Unit = {},
 ) {
     val now by produceState(System.currentTimeMillis(), state.lastNudgeAt) {
@@ -88,24 +92,29 @@ fun HomeScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 600.dp)) {
-                TestVersionBanner()
+                if (!online) ConnectionBanner()
                 Column(
                     Modifier.fillMaxWidth().padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     updateCard()
-                    CoupleAvatars(state.myName, state.partnerName)
+                    CoupleAvatars(
+                        state.myName, state.partnerName,
+                        myPicture = state.myPicture, partnerPicture = state.partnerPicture, load = photo,
+                    )
                     Text(state.partnerName, style = MaterialTheme.typography.headlineMedium)
-                    val mood = state.mood.ifCurrent(now)
-                    if (mood != null) {
-                        MoodChip(
-                            mood.emoji,
-                            mood.text,
-                            Modifier.clip(MaterialTheme.shapes.large).clickable { editingMood = true },
+                    state.partnerMood.ifCurrent(now)?.let { MoodChip(it.emoji, it.text) }
+                    if (!state.showPet && state.partnerNudgeAt != null && now - state.partnerNudgeAt in 0 until NUDGE_SHOWN_MS) {
+                        Text(
+                            stringResource(R.string.nudge_received, state.partnerName),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.tertiary,
                         )
-                    } else {
-                        TextButton({ editingMood = true }) { Text(stringResource(R.string.mood_set)) }
+                    }
+                    val mood = state.mood.ifCurrent(now)
+                    TextButton({ editingMood = true }) {
+                        Text(if (mood == null) stringResource(R.string.mood_set) else stringResource(R.string.mood_mine, "${mood.emoji} ${mood.text}".trim()))
                     }
                     state.startEpochDay?.let { start ->
                         val days = ChronoUnit.DAYS.between(LocalDate.ofEpochDay(start), LocalDate.now())
@@ -121,10 +130,18 @@ fun HomeScreen(
                         time = last?.let { formatTime(it.sentAt) }.orEmpty(),
                         unread = state.unread,
                         onClick = onOpenChat,
-                        media = last?.media?.type,
+                        media = MediaType.PHOTO.takeIf { last?.photo != null },
                     )
-                    NudgeButton(nudgeState(state.lastNudgeAt, now), onNudge)
+                    NudgeButton(if (online) nudgeState(state.lastNudgeAt, now) else NudgeUiState.Offline, onNudge)
                     MemoriesRow(onOpenMemories)
+                    if (state.showPet) {
+                        val nudged = state.partnerNudgeAt != null && now - state.partnerNudgeAt in 0 until NUDGE_SHOWN_MS
+                        MiniHachim(
+                            face = state.partnerPicture,
+                            load = photo,
+                            greeting = if (nudged) stringResource(R.string.pet_nudge, state.partnerName) else null,
+                        )
+                    }
                 }
             }
         }
