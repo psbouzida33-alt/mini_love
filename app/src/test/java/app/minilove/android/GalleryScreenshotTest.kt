@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.minilove.android.core.ui.theme.MiniLoveTheme
 import app.minilove.android.feature.gallery.GalleryScreen
+import app.minilove.android.feature.gallery.UpdateSamples
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Draws the whole component gallery in the four conditions DESIGN asks for. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w411dp-h3700dp-xhdpi")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w411dp-h4600dp-xhdpi")
 class GalleryScreenshotTest {
     private fun capture(
         name: String,
@@ -26,7 +27,7 @@ class GalleryScreenshotTest {
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
     ) = captureRoboImage("src/test/screenshots/gallery_$name.png") {
-        WithSettings(fontScale, direction) { MiniLoveTheme(dark) { GalleryScreen() } }
+        WithSettings(fontScale, direction) { MiniLoveTheme(dark) { GalleryScreen(bottom = { UpdateSamples() }) } }
     }
 
     @Composable
@@ -43,6 +44,6 @@ class GalleryScreenshotTest {
     @Test fun rightToLeft() = capture("rtl", direction = LayoutDirection.Rtl)
 
     @Test
-    @Config(qualifiers = "w411dp-h4700dp-xhdpi")
+    @Config(qualifiers = "w411dp-h6400dp-xhdpi")
     fun largeText() = capture("large_text", fontScale = 2f)
 }

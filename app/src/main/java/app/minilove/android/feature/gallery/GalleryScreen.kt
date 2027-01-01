@@ -57,18 +57,23 @@ import app.minilove.android.core.ui.components.TextBubble
 import app.minilove.android.core.ui.components.ThreadCard
 import app.minilove.android.core.ui.components.UndecryptableBubble
 import app.minilove.android.core.ui.theme.MiniLoveTheme
+import app.minilove.android.core.update.UpdateInfo
+import app.minilove.android.core.update.UpdateState
+import app.minilove.android.feature.update.UpdateCard
 
 /** Every component with sample data. Development only; the sample text is not translated. */
 @Composable
-fun GalleryScreen() {
+fun GalleryScreen(top: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(
             Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 600.dp).padding(vertical = 16.dp)) {
+                top()
                 HomeSamples()
                 ChatSamples()
+                bottom()
             }
         }
     }
@@ -133,6 +138,21 @@ fun ChatSamples() {
     }
 }
 
+/** Kept out of the running app, where it would look like a real update. */
+@Composable
+fun UpdateSamples() {
+    val info = UpdateInfo(3, "0.3.0", "", "", 1, "Pairing and messages")
+    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(
+            UpdateState.Available(info),
+            UpdateState.NeedsPermission(info),
+            UpdateState.Downloading(info, 0.4f),
+            UpdateState.Installing(info),
+            UpdateState.Available(info, failed = true),
+        ).forEach { UpdateCard(it, onUpdate = {}, onAllow = {}) }
+    }
+}
+
 @Composable
 private fun MediaSample(type: MediaType, state: MediaTileState, ratio: Float, caption: String? = null) {
     MediaBubble(
@@ -152,16 +172,16 @@ private fun MediaSample(type: MediaType, state: MediaTileState, ratio: Float, ca
 
 @Preview(name = "Light", heightDp = 2600)
 @Composable
-private fun LightPreview() = MiniLoveTheme(dark = false) { GalleryScreen() }
+private fun LightPreview() = MiniLoveTheme(dark = false) { GalleryScreen(bottom = { UpdateSamples() }) }
 
 @Preview(name = "Dark", heightDp = 2600)
 @Composable
-private fun DarkPreview() = MiniLoveTheme(dark = true) { GalleryScreen() }
+private fun DarkPreview() = MiniLoveTheme(dark = true) { GalleryScreen(bottom = { UpdateSamples() }) }
 
 @Preview(name = "Large text", fontScale = 2f, heightDp = 3600)
 @Composable
-private fun LargeTextPreview() = MiniLoveTheme(dark = false) { GalleryScreen() }
+private fun LargeTextPreview() = MiniLoveTheme(dark = false) { GalleryScreen(bottom = { UpdateSamples() }) }
 
 @Preview(name = "Right to left", locale = "ar", heightDp = 2600)
 @Composable
-private fun RtlPreview() = MiniLoveTheme(dark = false) { GalleryScreen() }
+private fun RtlPreview() = MiniLoveTheme(dark = false) { GalleryScreen(bottom = { UpdateSamples() }) }

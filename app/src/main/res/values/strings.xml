@@ -49,4 +49,13 @@
         <item quantity="one">day together</item>
         <item quantity="other">days together</item>
     </plurals>
+
+    <string name="update_title">Update available: %1$s</string>
+    <string name="update_start">Update</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_failed">The update didn\'t work. Your app and messages are unchanged.</string>
+    <string name="update_permission">Android needs your permission before Mini Love can install updates.</string>
+    <string name="update_allow">Open settings</string>
+    <string name="update_downloading">Downloading: %1$d%%</string>
+    <string name="update_installing">Ready. Confirm on the next screen.</string>
 </resources>

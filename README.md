@@ -13,6 +13,7 @@ Run these in PowerShell from this folder. `dev.ps1` keeps Gradle's large files o
 | `.\dev.ps1 recordRoborazziDebug` | Redraws the images in `app/src/test/screenshots` |
 | `.\dev.ps1 verifyRoborazziDebug` | Fails if a screen no longer matches its image |
 | `.\dev.ps1 lintDebug` | Android lint |
+| `.\release.ps1 -Notes "..."` | APK and `update.json` for a GitHub release, in `release` |
 | `.\firebase.ps1 test` | Security rules tests in the local emulator |
 
 ## Status

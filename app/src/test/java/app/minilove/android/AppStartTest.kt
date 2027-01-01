@@ -19,5 +19,7 @@ class AppStartTest {
     @Test
     fun opensOnTheFirstScreen() {
         compose.onNodeWithText("days together").assertIsDisplayed()
+        // Sample update cards must never appear in the running app.
+        compose.onNodeWithText("Update available", substring = true).assertDoesNotExist()
     }
 }

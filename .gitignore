@@ -10,3 +10,4 @@ google-services.json
 node_modules/
 firebase/functions/lib/
 *.log
+release/
