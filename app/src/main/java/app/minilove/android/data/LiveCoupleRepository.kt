@@ -80,7 +80,7 @@ class LiveCoupleRepository internal constructor(
     override val state: StateFlow<CoupleState?> =
         stored.map { it?.couple }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, null)
 
-    private val active = MutableStateFlow(false)
+    private val active = MutableStateFlow(emptySet<ActiveReason>())
     private val work = Channel<Unit>(Channel.CONFLATED)
 
     init {
@@ -91,9 +91,8 @@ class LiveCoupleRepository internal constructor(
         }
     }
 
-    override fun setActive(active: Boolean) {
-        this.active.value = active
-    }
+    override fun setActive(reason: ActiveReason, active: Boolean) =
+        this.active.update { if (active) it + reason else it - reason }
 
     private suspend fun run(session: Session): Unit = coroutineScope {
         val link = Link(session)
@@ -107,7 +106,7 @@ class LiveCoupleRepository internal constructor(
                 delay(200)
             }
         }
-        launch { active.collectLatest { if (it) coroutineScope { link.connect(this) } } }
+        launch { active.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { if (it) coroutineScope { link.connect(this) } } }
     }
 
     private inner class Link(session: Session) {
@@ -440,12 +439,10 @@ class LiveCoupleRepository internal constructor(
     override fun setName(name: String) = changeProfile { it.copy(myName = name) }
     override fun setMood(mood: Mood?) = changeProfile { it.copy(mood = mood) }
 
-    override suspend fun setPicture(uri: Uri?): Boolean = withContext(Dispatchers.IO) {
-        val picked = uri?.let { importer.import(it, maxSide = 384, maxBytes = 90_000) ?: return@withContext false }
-        val picture = picked?.let { Photo("me-${newId()}", it.width, it.height).also { p -> vault.write(p.file, picked.jpeg) } }
+    override suspend fun setPicture(picture: ImportedPhoto?) = withContext(Dispatchers.IO) {
+        val photo = picture?.let { Photo("me-${newId()}", it.width, it.height).also { p -> vault.write(p.file, it.jpeg) } }
         stored.value?.couple?.myPicture?.let { vault.delete(it.file) }
-        changeProfile { it.copy(myPicture = picture) }
-        true
+        changeProfile { it.copy(myPicture = photo) }
     }
 
     override fun setStartDay(epochDay: Long?) =
@@ -456,6 +453,7 @@ class LiveCoupleRepository internal constructor(
 
     override fun setTheme(theme: ThemeChoice) = change { it.copy(theme = theme) }
     override fun setShowPet(show: Boolean) = change { it.copy(showPet = show) }
+    override fun setOutside(outside: Boolean) = change { it.copy(outside = outside) }
 
     private companion object {
         const val STATE = "couple"

@@ -27,6 +27,7 @@ credentials = "1.6.0"
 googleid = "1.2.1"
 codeScanner = "16.1.0"
 zxing = "3.6.0"
+selfieSegmentation = "16.0.0-beta6"
 coroutines = "1.11.0"
 firebaseBom = "35.3.0"
 
@@ -78,6 +79,7 @@ credentials = { module = "androidx.credentials:credentials", version.ref = "cred
 credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "codeScanner" }
+selfie-segmentation = { module = "com.google.mlkit:segmentation-selfie", version.ref = "selfieSegmentation" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

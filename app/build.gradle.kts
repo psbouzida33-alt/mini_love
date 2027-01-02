@@ -20,8 +20,10 @@ android {
         applicationId = "app.minilove.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
+        // Real phones only. Emulators on a PC translate these. Each extra kind adds about 20 MB.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     buildTypes {
@@ -109,6 +111,7 @@ dependencies {
     implementation(libs.googleid)
     implementation(libs.code.scanner)
     implementation(libs.zxing.core)
+    implementation(libs.selfie.segmentation)
 
     implementation(libs.tink.android)
     implementation(libs.kotlinx.serialization.json)

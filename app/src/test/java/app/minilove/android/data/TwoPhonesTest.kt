@@ -67,7 +67,7 @@ class TwoPhonesTest {
         }
         var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         var pairing = PairingRepository(auth, firestore, vault, scope)
-        var couple = LiveCoupleRepository(context, firestore, vault, pairing, scope).apply { setActive(true) }
+        var couple = LiveCoupleRepository(context, firestore, vault, pairing, scope).apply { setActive(ActiveReason.APP, true) }
 
         /** Closes the app and opens it again with what was saved. */
         suspend fun restart() {
@@ -76,7 +76,7 @@ class TwoPhonesTest {
             delay(200)
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             pairing = PairingRepository(auth, firestore, vault, scope)
-            couple = LiveCoupleRepository(context, firestore, vault, pairing, scope).apply { setActive(true) }
+            couple = LiveCoupleRepository(context, firestore, vault, pairing, scope).apply { setActive(ActiveReason.APP, true) }
         }
 
         suspend inline fun <reified T : PairingState> reach(): T = withTimeout(20_000) { pairing.state.first { it is T } as T }
@@ -136,11 +136,11 @@ class TwoPhonesTest {
     @Test
     fun manyMessagesArriveOnceEachAndInOrderAfterARestart() = runBlocking {
         val (alex, sam) = pair()
-        sam.couple.setActive(false)
+        sam.couple.setActive(ActiveReason.APP, false)
         repeat(8) { alex.couple.sendText("message $it") }
         alex.restart()
         repeat(4) { alex.couple.state.first { s -> s != null }; alex.couple.sendText("later $it") }
-        sam.couple.setActive(true)
+        sam.couple.setActive(ActiveReason.APP, true)
         val texts = sam.sees { it.messages.size >= 12 }.messages.map { it.text }
         delay(1500)
         assertEquals(texts, sam.couple.state.value!!.messages.map { it.text })
@@ -166,7 +166,7 @@ class TwoPhonesTest {
         sam.sees { it.memories.isEmpty() }
 
         sam.couple.setMood(Mood("☕", "slow morning", 1))
-        sam.couple.setPicture(Uri.fromFile(picture))
+        sam.couple.setPicture(ImportedPhoto(ByteArray(60_000) { it.toByte() }, 336, 416))
         val seen = alex.sees { it.partnerMood != null && it.partnerPicture != null }
         assertNotNull(alex.couple.photo(seen.partnerPicture!!.file))
         alex.couple.setSeenSymbol(SeenSymbol.MOON)

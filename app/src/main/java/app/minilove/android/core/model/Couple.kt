@@ -45,6 +45,8 @@ data class CoupleState(
     val seenSymbol: SeenSymbol = SeenSymbol.HEART,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val showPet: Boolean = true,
+    /** The characters also walk over other apps. */
+    val outside: Boolean = false,
     val lastNudgeAt: Long? = null,
     val partnerNudgeAt: Long? = null,
     val messages: List<Message> = emptyList(),

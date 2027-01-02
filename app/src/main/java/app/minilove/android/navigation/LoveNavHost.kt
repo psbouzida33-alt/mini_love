@@ -1,18 +1,25 @@
 package app.minilove.android.navigation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.minilove.android.R
 import app.minilove.android.core.model.CoupleState
 import app.minilove.android.core.ui.rememberOnline
 import app.minilove.android.feature.AppViewModel
 import app.minilove.android.feature.chat.ChatScreen
+import app.minilove.android.feature.face.FaceMakerScreen
 import app.minilove.android.feature.home.HomeScreen
 import app.minilove.android.feature.memories.MemoriesScreen
+import app.minilove.android.feature.outside.rememberOutsideSwitch
 import app.minilove.android.feature.settings.SettingsActions
 import app.minilove.android.feature.settings.SettingsScreen
 import app.minilove.android.feature.update.UpdateCardRoute
@@ -24,6 +31,9 @@ fun LoveNavHost(state: CoupleState, viewModel: AppViewModel) {
     val online by rememberOnline()
     val nav = rememberNavController()
     val openPhoto = { file: String -> nav.navigate(ViewerRoute(file)) { launchSingleTop = true } }
+    val facePicker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) nav.navigate(FaceRoute(it.toString())) }
+    val addFace = { facePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+    val setOutside = rememberOutsideSwitch(couple::setOutside, viewModel::notice)
     NavHost(nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeScreen(
@@ -33,6 +43,8 @@ fun LoveNavHost(state: CoupleState, viewModel: AppViewModel) {
                 onOpenChat = dropUnlessResumed { nav.navigate(ChatRoute) },
                 onOpenMemories = dropUnlessResumed { nav.navigate(MemoriesRoute) },
                 onOpenSettings = dropUnlessResumed { nav.navigate(SettingsRoute) },
+                onAddFace = addFace,
+                onGoOutside = { setOutside(true) },
                 photo = viewModel::photo,
                 online = online,
                 updateCard = { UpdateCardRoute() },
@@ -69,13 +81,29 @@ fun LoveNavHost(state: CoupleState, viewModel: AppViewModel) {
                 state,
                 SettingsActions(
                     onName = couple::setName,
-                    onPicture = { viewModel.setPicture(it) },
+                    onAddFace = addFace,
+                    onRemoveFace = { viewModel.setPicture(null) },
                     onStartDay = couple::setStartDay,
                     onSymbol = couple::setSeenSymbol,
                     onTheme = couple::setTheme,
                     onShowPet = couple::setShowPet,
+                    onOutside = setOutside,
                     onEndPairing = { viewModel.endPairing() },
                 ),
+                onBack = dropUnlessResumed { nav.popBackStack() },
+            )
+        }
+        composable<FaceRoute> { entry ->
+            FaceMakerScreen(
+                entry.toRoute<FaceRoute>().uri.toUri(),
+                onDone = {
+                    viewModel.setPicture(it)
+                    nav.popBackStack(HomeRoute, inclusive = false)
+                },
+                onUnreadable = {
+                    viewModel.notice(R.string.media_unreadable)
+                    nav.popBackStack()
+                },
                 onBack = dropUnlessResumed { nav.popBackStack() },
             )
         }

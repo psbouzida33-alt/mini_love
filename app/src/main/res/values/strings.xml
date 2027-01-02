@@ -149,8 +149,8 @@
     <string name="nudge_received">%1$s is thinking of you</string>
     <string name="nudge_failed">That didn\'t reach your partner. Try again in a moment.</string>
     <string name="mood_mine">You: %1$s</string>
-    <string name="settings_picture">Your picture</string>
-    <string name="picture_body">Remove your picture? Your partner won\'t see it any more.</string>
+    <string name="settings_picture">Your face</string>
+    <string name="picture_body">Your character wears this face, on your phone and on your partner\'s.</string>
     <string name="end_pairing">End pairing</string>
     <string name="end_title">End this pairing?</string>
     <string name="end_body">It ends at once for both of you and can\'t be undone. The chat and memories are deleted from this phone. Your partner keeps what is already on theirs until they delete it.</string>
@@ -158,4 +158,24 @@
     <string name="pet_name" translatable="false">Mini Hachim</string>
     <string name="pet_tap">See what he does next</string>
     <string name="pet_nudge" translatable="false">%1$s ykhammem fik ❤️</string>
+    <string name="face_title">Your face</string>
+    <string name="face_add">Put your face here</string>
+    <string name="face_change">Change</string>
+    <string name="face_help">Fit your head in the shape, with your eyes on the line. Drag to move, pinch to zoom.</string>
+    <string name="face_cut">Cut it out</string>
+    <string name="face_busy">Cutting…</string>
+    <string name="face_preview">This is you. Your partner will see you like this too.</string>
+    <string name="face_use">Looks good</string>
+    <string name="face_again">Try again</string>
+
+    <string name="outside_go">Take us to your home screen</string>
+    <string name="outside_setting">On top of other apps</string>
+    <string name="outside_find">Find Mini Love in this list and allow it.</string>
+    <string name="outside_denied">Android didn\'t allow it. Turn on \"Display over other apps\" for Mini Love and try again.</string>
+    <string name="outside_notification">You two are on the screen</string>
+    <string name="outside_hide">Hide</string>
+    <string name="channel_outside">Characters on the screen</string>
+    <string name="channel_messages">New messages</string>
+    <string name="new_message">New message</string>
+    <string name="pet_message" translatable="false">3andek message jdid ❤️</string>
 </resources>

@@ -19,7 +19,7 @@ Run these in PowerShell from this folder. `dev.ps1` keeps Gradle's large files o
 
 ## Status
 
-Version 0.4.0 connects two phones: Google sign-in, pairing by QR code or link, and end-to-end encrypted messages, photos, memories and moods. It runs on the free Firebase plan, so messages travel while the app is open and there are no push notifications or videos yet. Uninstalling the app loses its copy of the chat.
+Version 0.5.0 connects two phones: Google sign-in, pairing by QR code or link, and end-to-end encrypted messages, photos, memories and moods. Both partners appear as characters with their own faces, cut out of a photo on the phone. They can also walk over other apps, and then new messages are announced while the app is closed. It runs on the free Firebase plan, so messages travel while the app is open or the characters are out. There are no push notifications or videos yet. Uninstalling the app loses its copy of the chat.
 
 ## Third-party assets
 

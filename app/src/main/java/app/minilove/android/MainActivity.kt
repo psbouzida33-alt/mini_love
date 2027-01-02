@@ -14,24 +14,31 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.minilove.android.core.model.ThemeChoice
 import app.minilove.android.core.ui.theme.MiniLoveTheme
+import app.minilove.android.data.ActiveReason
 import app.minilove.android.data.PairingState
 import app.minilove.android.feature.AppViewModel
+import app.minilove.android.feature.outside.AppVisibility
+import app.minilove.android.feature.outside.CompanionService
 import app.minilove.android.feature.pairing.PairingActions
 import app.minilove.android.feature.pairing.PairingScreens
 import app.minilove.android.navigation.LoveNavHost
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var visibility: AppVisibility
     private val viewModel: AppViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
-        viewModel.couple.setActive(true)
+        visibility.visible.value = true
+        viewModel.couple.setActive(ActiveReason.APP, true)
     }
 
     override fun onStop() {
-        viewModel.couple.setActive(false)
+        viewModel.couple.setActive(ActiveReason.APP, false)
+        visibility.visible.value = false
         super.onStop()
     }
 
@@ -51,6 +58,7 @@ class MainActivity : ComponentActivity() {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bars, bars)
             }
+            LaunchedEffect(couple?.outside) { if (couple?.outside == true) CompanionService.start(this@MainActivity) }
             LaunchedEffect(Unit) {
                 viewModel.notices.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_LONG).show() }
             }

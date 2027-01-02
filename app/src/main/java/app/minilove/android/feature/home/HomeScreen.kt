@@ -38,9 +38,11 @@ import app.minilove.android.core.ui.components.MoodChip
 import app.minilove.android.core.ui.components.NudgeButton
 import app.minilove.android.core.ui.components.NudgeUiState
 import app.minilove.android.core.ui.components.PhotoLoader
+import app.minilove.android.core.ui.components.SecondaryButton
 import app.minilove.android.core.ui.components.ThreadCard
 import app.minilove.android.core.ui.formatTime
-import app.minilove.android.feature.pet.MiniHachim
+import app.minilove.android.feature.pet.CoupleStage
+import app.minilove.android.feature.pet.PetLook
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
@@ -68,6 +70,8 @@ fun HomeScreen(
     onOpenChat: () -> Unit,
     onOpenMemories: () -> Unit,
     onOpenSettings: () -> Unit,
+    onAddFace: () -> Unit = {},
+    onGoOutside: () -> Unit = {},
     photo: PhotoLoader = { null },
     online: Boolean = true,
     updateCard: @Composable () -> Unit = {},
@@ -99,10 +103,25 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     updateCard()
-                    CoupleAvatars(
-                        state.myName, state.partnerName,
-                        myPicture = state.myPicture, partnerPicture = state.partnerPicture, load = photo,
-                    )
+                    if (state.showPet) {
+                        val nudged = state.partnerNudgeAt != null && now - state.partnerNudgeAt in 0 until NUDGE_SHOWN_MS
+                        CoupleStage(
+                            PetLook(state.myName, state.myPicture),
+                            PetLook(state.partnerName, state.partnerPicture),
+                            photo,
+                            greeting = if (nudged) stringResource(R.string.pet_nudge, state.partnerName) else null,
+                        )
+                        if (state.myPicture == null) {
+                            SecondaryButton(stringResource(R.string.face_add), onAddFace)
+                        } else if (!state.outside) {
+                            SecondaryButton(stringResource(R.string.outside_go), onGoOutside)
+                        }
+                    } else {
+                        CoupleAvatars(
+                            state.myName, state.partnerName,
+                            myPicture = state.myPicture, partnerPicture = state.partnerPicture, load = photo,
+                        )
+                    }
                     Text(state.partnerName, style = MaterialTheme.typography.headlineMedium)
                     state.partnerMood.ifCurrent(now)?.let { MoodChip(it.emoji, it.text) }
                     if (!state.showPet && state.partnerNudgeAt != null && now - state.partnerNudgeAt in 0 until NUDGE_SHOWN_MS) {
@@ -134,14 +153,6 @@ fun HomeScreen(
                     )
                     NudgeButton(if (online) nudgeState(state.lastNudgeAt, now) else NudgeUiState.Offline, onNudge)
                     MemoriesRow(onOpenMemories)
-                    if (state.showPet) {
-                        val nudged = state.partnerNudgeAt != null && now - state.partnerNudgeAt in 0 until NUDGE_SHOWN_MS
-                        MiniHachim(
-                            face = state.partnerPicture,
-                            load = photo,
-                            greeting = if (nudged) stringResource(R.string.pet_nudge, state.partnerName) else null,
-                        )
-                    }
                 }
             }
         }

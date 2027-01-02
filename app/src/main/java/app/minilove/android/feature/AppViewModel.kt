@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.minilove.android.R
 import app.minilove.android.data.CoupleRepository
+import app.minilove.android.data.ImportedPhoto
 import app.minilove.android.data.PairingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -41,7 +42,7 @@ class AppViewModel @Inject constructor(val pairing: PairingRepository, val coupl
 
     fun sendPhotos(uris: List<Uri>) = tryTo(R.string.media_unreadable) { couple.sendPhotos(uris) }
     fun addMemories(uris: List<Uri>) = tryTo(R.string.media_unreadable) { couple.addMemories(uris) }
-    fun setPicture(uri: Uri?) = tryTo(R.string.media_unreadable) { couple.setPicture(uri) }
+    fun setPicture(picture: ImportedPhoto?) = run { couple.setPicture(picture) }
     fun nudge() = tryTo(R.string.nudge_failed) { couple.nudge() }
     fun endPairing() = tryTo(R.string.problem_offline) { pairing.endPairing() }
 
