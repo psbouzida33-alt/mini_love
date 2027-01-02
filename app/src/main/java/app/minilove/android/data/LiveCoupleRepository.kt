@@ -11,6 +11,7 @@ import app.minilove.android.core.model.Memory
 import app.minilove.android.core.model.Message
 import app.minilove.android.core.model.MessageStatus
 import app.minilove.android.core.model.Mood
+import app.minilove.android.core.model.PetSize
 import app.minilove.android.core.model.Photo
 import app.minilove.android.core.model.SeenSymbol
 import app.minilove.android.core.model.ThemeChoice
@@ -454,6 +455,7 @@ class LiveCoupleRepository internal constructor(
     override fun setTheme(theme: ThemeChoice) = change { it.copy(theme = theme) }
     override fun setShowPet(show: Boolean) = change { it.copy(showPet = show) }
     override fun setOutside(outside: Boolean) = change { it.copy(outside = outside) }
+    override fun setPetSize(size: PetSize) = change { it.copy(petSize = size) }
 
     private companion object {
         const val STATE = "couple"

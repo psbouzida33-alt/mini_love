@@ -1,5 +1,6 @@
 package app.minilove.android.feature.outside
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,8 +12,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
+import android.graphics.Point
 import android.os.Build
 import android.provider.Settings
+import android.view.Choreographer
+import android.view.WindowInsets
+import android.view.WindowManager
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -20,12 +26,15 @@ import androidx.core.content.ContextCompat
 import app.minilove.android.MainActivity
 import app.minilove.android.R
 import app.minilove.android.core.model.CoupleState
+import app.minilove.android.core.model.Photo
 import app.minilove.android.data.ActiveReason
 import app.minilove.android.data.CoupleRepository
-import app.minilove.android.feature.pet.PetColors
-import app.minilove.android.feature.pet.PetLook
+import app.minilove.android.feature.pet.Pet
+import app.minilove.android.feature.pet.PetWorld
+import app.minilove.android.feature.pet.loadApps
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -43,10 +52,13 @@ class CompanionService : Service() {
     @Inject lateinit var app: AppVisibility
 
     private val scope = CoroutineScope(SupervisorJob() + AndroidUiDispatcher.Main)
-    private val owner by lazy { WindowOwner() }
     private val screenOn = MutableStateFlow(true)
-    private lateinit var me: OutsideCharacter
-    private lateinit var partner: OutsideCharacter
+    private val world = PetWorld(400f, 700f)
+    private lateinit var me: PetWindow
+    private lateinit var partner: PetWindow
+    private var running = false
+    private var lastFrame = 0L
+    private var meeting = 6f
     private var started = false
 
     private val screenWatcher = object : BroadcastReceiver() {
@@ -77,18 +89,31 @@ class CompanionService : Service() {
             IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        me = OutsideCharacter(this, scope, owner, PetColors.MINE, couple::photo, home = 0.2f) { false }
-        partner = OutsideCharacter(this, scope, owner, PetColors.PARTNER, couple::photo, home = 0.8f) {
+        measure()
+        me = PetWindow(this, Pet('c', world), SpotMemory(this, "me")) { false }
+        partner = PetWindow(this, Pet('a', world), SpotMemory(this, "partner")) {
             val unread = (couple.state.value?.unread ?: 0) > 0
             if (unread) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             unread
         }
+        listOf(me, partner).forEachIndexed { i, window ->
+            // They drop in from above and wave, unless they have a place of their own.
+            window.pet.x = world.width * (0.14f + 0.5f * i)
+            window.pet.y = 170 * world.scale
+            window.pet.next = "wave"
+            window.restore()
+        }
+        scope.launch { world.loadApps(this@CompanionService) }
         scope.launch {
             combine(app.visible, screenOn) { appOpen, on -> on && !appOpen }.distinctUntilChanged().collectLatest { outside ->
                 if (outside) {
+                    me.sync()
+                    partner.sync()
                     me.show()
                     partner.show()
+                    resume()
                 } else {
+                    pause()
                     me.hide()
                     partner.hide()
                 }
@@ -110,32 +135,93 @@ class CompanionService : Service() {
     }
 
     private fun update(before: CoupleState?, now: CoupleState) {
-        me.look = PetLook(now.myName, now.myPicture)
-        partner.look = PetLook(now.partnerName, now.partnerPicture)
+        world.scale = now.petSize.scale
+        if (before == null || before.myPicture != now.myPicture) wear(me, now.myPicture)
+        if (before == null || before.partnerPicture != now.partnerPicture) wear(partner, now.partnerPicture)
         val notices = getSystemService(NotificationManager::class.java)
         if (now.unread == 0) {
-            partner.clearNotice()
+            partner.pet.notice = null
             notices.cancel(MESSAGE)
         } else if (before == null || now.unread > before.unread) {
-            partner.say(getString(R.string.pet_message), keep = true)
+            partner.pet.notice = getString(R.string.pet_message)
+            partner.pet.perform("party")
             if (!app.visible.value) notices.notify(MESSAGE, message())
         }
         if (before != null && now.partnerNudgeAt != null && now.partnerNudgeAt > (before.partnerNudgeAt ?: 0)) {
-            partner.say(getString(R.string.pet_nudge, now.partnerName))
+            partner.pet.perform("wave")
+            partner.pet.announce(getString(R.string.pet_nudge, now.partnerName), 8f)
         }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (started) listOf(me, partner).forEach { it.onScreenChanged() }
+        if (!started) return
+        measure()
+        listOf(me, partner).forEach {
+            it.restore()
+            it.pet.x = it.pet.x.coerceAtMost(world.width - 40)
+        }
+    }
+
+    private fun wear(window: PetWindow, face: Photo?) {
+        scope.launch {
+            window.head = face?.let { couple.photo(it.file) }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        }
+    }
+
+    /** The size of the whole screen in dp, without the navigation bar they stand on. */
+    @SuppressLint("InternalInsetResource", "DiscouragedApi") // The only way before Android 11.
+    private fun measure() {
+        val windows = getSystemService(WindowManager::class.java)
+        val density = resources.displayMetrics.density
+        val (width, height) = if (Build.VERSION.SDK_INT >= 30) {
+            val metrics = windows.maximumWindowMetrics
+            val bar = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
+            metrics.bounds.width() - bar.left - bar.right to metrics.bounds.height() - bar.bottom
+        } else {
+            val size = Point().also { @Suppress("DEPRECATION") windows.defaultDisplay.getRealSize(it) }
+            val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            val bar = if (id > 0) resources.getDimensionPixelSize(id) else 0
+            size.x to size.y - if (size.x > size.y) min(bar, (24 * density).toInt()) else bar
+        }
+        world.width = width / density
+        world.floor = height / density
+    }
+
+    private val frame = object : Choreographer.FrameCallback {
+        override fun doFrame(now: Long) {
+            if (!running) return
+            Choreographer.getInstance().postFrameCallback(this)
+            if (lastFrame != 0L && now - lastFrame < 15_000_000) return
+            val dt = if (lastFrame == 0L) 0.016f else min(0.034f, (now - lastFrame) / 1e9f)
+            lastFrame = now
+            for (window in listOf(me, partner)) {
+                window.pet.step(dt)
+                window.refresh()
+            }
+            meeting -= dt
+            if (meeting <= 0) meeting = if (Pet.meet(me.pet, partner.pet)) 25f else 1f
+        }
+    }
+
+    private fun resume() {
+        if (running) return
+        running = true
+        lastFrame = 0L
+        Choreographer.getInstance().postFrameCallback(frame)
+    }
+
+    private fun pause() {
+        running = false
+        Choreographer.getInstance().removeFrameCallback(frame)
     }
 
     override fun onDestroy() {
         if (started) {
             unregisterReceiver(screenWatcher)
+            pause()
             me.hide()
             partner.hide()
-            owner.close()
             couple.setActive(ActiveReason.COMPANIONS, false)
         }
         scope.cancel()

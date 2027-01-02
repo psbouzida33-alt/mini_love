@@ -3,6 +3,7 @@ package app.minilove.android.data
 import android.net.Uri
 import app.minilove.android.core.model.CoupleState
 import app.minilove.android.core.model.Mood
+import app.minilove.android.core.model.PetSize
 import app.minilove.android.core.model.SeenSymbol
 import app.minilove.android.core.model.ThemeChoice
 import kotlinx.coroutines.flow.StateFlow
@@ -38,4 +39,5 @@ interface CoupleRepository {
     fun setTheme(theme: ThemeChoice)
     fun setShowPet(show: Boolean)
     fun setOutside(outside: Boolean)
+    fun setPetSize(size: PetSize)
 }

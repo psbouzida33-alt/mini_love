@@ -20,8 +20,8 @@ android {
         applicationId = "app.minilove.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
         // Real phones only. Emulators on a PC translate these. Each extra kind adds about 20 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

@@ -10,6 +10,14 @@
     <!-- Lets the app offer its own updates from GitHub Releases. Remove for a Google Play release. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- The characters ride and juggle this phone's app icons. The list never leaves the phone. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MiniLoveApp"
         android:allowBackup="false"

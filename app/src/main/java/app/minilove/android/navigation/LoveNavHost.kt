@@ -87,6 +87,7 @@ fun LoveNavHost(state: CoupleState, viewModel: AppViewModel) {
                     onSymbol = couple::setSeenSymbol,
                     onTheme = couple::setTheme,
                     onShowPet = couple::setShowPet,
+                    onPetSize = couple::setPetSize,
                     onOutside = setOutside,
                     onEndPairing = { viewModel.endPairing() },
                 ),

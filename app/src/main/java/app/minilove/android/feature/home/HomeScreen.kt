@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,7 +42,9 @@ import app.minilove.android.core.ui.components.PhotoLoader
 import app.minilove.android.core.ui.components.SecondaryButton
 import app.minilove.android.core.ui.components.ThreadCard
 import app.minilove.android.core.ui.formatTime
+import app.minilove.android.feature.pet.ActPicker
 import app.minilove.android.feature.pet.CoupleStage
+import app.minilove.android.feature.pet.PetCommand
 import app.minilove.android.feature.pet.PetLook
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -83,6 +86,12 @@ fun HomeScreen(
         }
     }
     var editingMood by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var command by remember { mutableStateOf<PetCommand?>(null) }
+    fun ask(act: String) {
+        command = PetCommand((command?.id ?: 0) + 1, act)
+        picking = false
+    }
     LoveScreen(
         title = "",
         actions = {
@@ -109,8 +118,11 @@ fun HomeScreen(
                             PetLook(state.myName, state.myPicture),
                             PetLook(state.partnerName, state.partnerPicture),
                             photo,
+                            state.petSize.scale,
+                            command = command,
                             greeting = if (nudged) stringResource(R.string.pet_nudge, state.partnerName) else null,
                         )
+                        TextButton({ picking = true }) { Text(stringResource(R.string.pet_ask)) }
                         if (state.myPicture == null) {
                             SecondaryButton(stringResource(R.string.face_add), onAddFace)
                         } else if (!state.outside) {
@@ -157,6 +169,7 @@ fun HomeScreen(
             }
         }
     }
+    if (picking) ActPicker(onPick = ::ask, onDismiss = { picking = false })
     if (editingMood) {
         MoodDialog(
             current = state.mood.ifCurrent(now),

@@ -1,6 +1,7 @@
 package app.minilove.android.feature.face
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.RectF
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -43,14 +44,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.minilove.android.R
-import app.minilove.android.core.model.Photo
 import app.minilove.android.core.ui.components.LoveScreen
 import app.minilove.android.core.ui.components.PrimaryButton
 import app.minilove.android.core.ui.components.SecondaryButton
 import app.minilove.android.data.ImportedPhoto
-import app.minilove.android.feature.pet.Character
-import app.minilove.android.feature.pet.PetActivity
-import app.minilove.android.feature.pet.PetColors
+import app.minilove.android.feature.pet.PetFigure
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.launch
@@ -173,7 +171,7 @@ private fun FacePreview(face: ImportedPhoto, onUse: () -> Unit, onAgain: () -> U
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Character(PetActivity.WAVE, PetColors.MINE, Photo("face-${face.jpeg.contentHashCode()}", face.width, face.height), { face.jpeg }, null)
+        PetFigure("wave", remember(face) { BitmapFactory.decodeByteArray(face.jpeg, 0, face.jpeg.size) })
         Text(stringResource(R.string.face_preview), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         PrimaryButton(stringResource(R.string.face_use), onUse)
         SecondaryButton(stringResource(R.string.face_again), onAgain)

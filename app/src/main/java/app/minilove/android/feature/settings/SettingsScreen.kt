@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import app.minilove.android.BuildConfig
 import app.minilove.android.R
 import app.minilove.android.core.model.CoupleState
+import app.minilove.android.core.model.PetSize
 import app.minilove.android.core.model.SeenSymbol
 import app.minilove.android.core.model.ThemeChoice
 import app.minilove.android.core.ui.components.LineField
@@ -61,11 +62,12 @@ class SettingsActions(
     val onSymbol: (SeenSymbol) -> Unit = {},
     val onTheme: (ThemeChoice) -> Unit = {},
     val onShowPet: (Boolean) -> Unit = {},
+    val onPetSize: (PetSize) -> Unit = {},
     val onOutside: (Boolean) -> Unit = {},
     val onEndPairing: () -> Unit = {},
 )
 
-private enum class Editor { NAME, PICTURE, DATE, SYMBOL, THEME, END }
+private enum class Editor { NAME, PICTURE, DATE, SYMBOL, THEME, PET_SIZE, END }
 
 private val SeenSymbol.label: Int
     get() = when (this) {
@@ -73,6 +75,13 @@ private val SeenSymbol.label: Int
         SeenSymbol.STAR -> R.string.symbol_star
         SeenSymbol.MOON -> R.string.symbol_moon
         SeenSymbol.SPARKLE -> R.string.symbol_sparkle
+    }
+
+private val PetSize.label: Int
+    get() = when (this) {
+        PetSize.SMALL -> R.string.pet_small
+        PetSize.MEDIUM -> R.string.pet_medium
+        PetSize.LARGE -> R.string.pet_large
     }
 
 private val ThemeChoice.label: Int
@@ -108,6 +117,7 @@ fun SettingsScreen(state: CoupleState, actions: SettingsActions, onBack: () -> U
                 Section(R.string.settings_app)
                 SettingRow(R.string.settings_theme, stringResource(state.theme.label)) { editor = Editor.THEME }
                 SettingRow(R.string.pet_name, stringResource(if (state.showPet) R.string.on else R.string.off)) { actions.onShowPet(!state.showPet) }
+                SettingRow(R.string.pet_size, stringResource(state.petSize.label)) { editor = Editor.PET_SIZE }
                 SettingRow(R.string.outside_setting, stringResource(if (state.outside) R.string.on else R.string.off)) { actions.onOutside(!state.outside) }
                 SettingRow(R.string.settings_version, BuildConfig.VERSION_NAME)
                 TextButton({ editor = Editor.END }, Modifier.padding(horizontal = 8.dp, vertical = 16.dp)) {
@@ -127,6 +137,7 @@ fun SettingsScreen(state: CoupleState, actions: SettingsActions, onBack: () -> U
             R.string.settings_symbol, SeenSymbol.entries, state.seenSymbol, { it.label }, close, { it.icon }, actions.onSymbol,
         )
         Editor.THEME -> ChoiceDialog(R.string.settings_theme, ThemeChoice.entries, state.theme, { it.label }, close, onSelect = actions.onTheme)
+        Editor.PET_SIZE -> ChoiceDialog(R.string.pet_size, PetSize.entries, state.petSize, { it.label }, close, onSelect = actions.onPetSize)
     }
 }
 

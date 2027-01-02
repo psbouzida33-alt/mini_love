@@ -156,7 +156,14 @@
     <string name="end_body">It ends at once for both of you and can\'t be undone. The chat and memories are deleted from this phone. Your partner keeps what is already on theirs until they delete it.</string>
 
     <string name="pet_name" translatable="false">Mini Hachim</string>
-    <string name="pet_tap">See what he does next</string>
+    <string name="pet_stage">%1$s and %2$s. Tap one, or drag it anywhere.</string>
+    <string name="pet_ask">What should they do?</string>
+    <string name="pet_help">Drag them anywhere and they stay there. Flick one to throw it and set it free.</string>
+    <string name="pet_forget">Ensa blayes</string>
+    <string name="pet_size">Mini Hachim size</string>
+    <string name="pet_small">Sghir</string>
+    <string name="pet_medium">Wsat</string>
+    <string name="pet_large">Kbir</string>
     <string name="pet_nudge" translatable="false">%1$s ykhammem fik ❤️</string>
     <string name="face_title">Your face</string>
     <string name="face_add">Put your face here</string>

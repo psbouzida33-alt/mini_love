@@ -5,24 +5,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.unit.dp
-import app.minilove.android.core.ui.theme.MiniLoveTheme
 import app.minilove.android.feature.face.FaceCutter
 import app.minilove.android.feature.face.PersonMask
-import app.minilove.android.feature.pet.Character
-import app.minilove.android.feature.pet.PetActivity
-import app.minilove.android.feature.pet.PetColors
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,32 +17,8 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w800dp-h640dp-xhdpi")
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "w411dp-h891dp-xhdpi")
 class PetTest {
-    @Test
-    fun neverRepeatsAndSleepsOnlyAtNight() {
-        for (current in PetActivity.entries) for (hour in 0..23) {
-            val all = (0 until 30).map { i -> PetActivity.next(current, hour) { size -> i % size } }.toSet()
-            assertFalse(current in all || PetActivity.HELD in all)
-            assertTrue(PetActivity.SLEEP !in all || hour >= 23 || hour < 7)
-        }
-    }
-
-    @Test
-    fun draw() {
-        for (dark in listOf(false, true)) captureRoboImage("src/test/screenshots/pet_${if (dark) "dark" else "light"}.png") {
-            CompositionLocalProvider(LocalInspectionMode provides true) {
-                MiniLoveTheme(dark) {
-                    Column(Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp)) {
-                        PetActivity.entries.chunked(5).forEachIndexed { index, row ->
-                            Row { row.forEach { Character(it, PetColors.entries[index % 2], null, { null }, null, Modifier.padding(12.dp)) } }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private fun cut(person: PersonMask?): Bitmap {
         val head = Bitmap.createBitmap(320, 400, Bitmap.Config.ARGB_8888)
         Canvas(head).apply {

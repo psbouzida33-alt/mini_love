@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 
 enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 
+/** Mini Hachim's three sizes. */
+enum class PetSize(val scale: Float) { SMALL(0.62f), MEDIUM(0.85f), LARGE(1.1f) }
+
 /** A photo in this phone's encrypted storage. */
 @Serializable
 data class Photo(val file: String, val width: Int, val height: Int) {
@@ -47,6 +50,7 @@ data class CoupleState(
     val showPet: Boolean = true,
     /** The characters also walk over other apps. */
     val outside: Boolean = false,
+    val petSize: PetSize = PetSize.MEDIUM,
     val lastNudgeAt: Long? = null,
     val partnerNudgeAt: Long? = null,
     val messages: List<Message> = emptyList(),
